@@ -96,8 +96,18 @@ export function hough(edge, w, h) {
 
 // The Hough grid is a degree wide, which is too coarse to judge a long
 // line against a far off point. Each run of pixels is fitted again by
-// least squares, which puts the line back on the pixels themselves.
+// least squares, twice: the second pass throws out the pixels that
+// belong to a line crossing this one.
 function fitLine(pixels) {
+  let fit = fitOnce(pixels);
+  if (!fit) return null;
+  const close = pixels.filter((p) => Math.abs((p.x - fit.mx) * fit.nx + (p.y - fit.my) * fit.ny) <= 1.5);
+  const again = close.length >= 20 ? fitOnce(close) : null;
+  if (again) fit = again;
+  return segment(fit.mx + fit.ux * fit.lo, fit.my + fit.uy * fit.lo, fit.mx + fit.ux * fit.hi, fit.my + fit.uy * fit.hi);
+}
+
+function fitOnce(pixels) {
   const n = pixels.length;
   if (n < 20) return null;
   let mx = 0;
@@ -128,7 +138,7 @@ function fitLine(pixels) {
     if (t < lo) lo = t;
     if (t > hi) hi = t;
   }
-  return segment(mx + ux * lo, my + uy * lo, mx + ux * hi, my + uy * hi);
+  return { mx, my, ux, uy, nx: -uy, ny: ux, lo, hi };
 }
 
 export function segment(x1, y1, x2, y2) {
