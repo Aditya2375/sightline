@@ -75,34 +75,60 @@ export function hough(edge, w, h) {
     for (let i = 0; i < xs.length; i++) {
       const d = xs[i] * nx + ys[i] * ny - rho;
       if (Math.abs(d) > 2.5) continue;
-      hits.push(-xs[i] * ny + ys[i] * nx);
+      hits.push({ t: -xs[i] * ny + ys[i] * nx, x: xs[i], y: ys[i] });
     }
     if (hits.length < 20) continue;
-    hits.sort((a, b) => a - b);
-    let start = hits[0];
-    let prev = hits[0];
+    hits.sort((a, b) => a.t - b.t);
+    let start = 0;
     for (let i = 1; i <= hits.length; i++) {
-      const t = i < hits.length ? hits[i] : Infinity;
-      if (t - prev > 9) {
-        if (prev - start >= 28) {
-          segments.push(makeSegment(rho, nx, ny, start, prev));
+      const gap = i < hits.length ? hits[i].t - hits[i - 1].t : Infinity;
+      if (gap > 9) {
+        if (hits[i - 1].t - hits[start].t >= 28) {
+          const fit = fitLine(hits.slice(start, i));
+          if (fit) segments.push(fit);
         }
-        start = t;
+        start = i;
       }
-      prev = t;
     }
   }
   return merge(segments);
 }
 
-function makeSegment(rho, nx, ny, t0, t1) {
-  const bx = rho * nx;
-  const by = rho * ny;
-  const x1 = bx - t0 * ny;
-  const y1 = by + t0 * nx;
-  const x2 = bx - t1 * ny;
-  const y2 = by + t1 * nx;
-  return segment(x1, y1, x2, y2);
+// The Hough grid is a degree wide, which is too coarse to judge a long
+// line against a far off point. Each run of pixels is fitted again by
+// least squares, which puts the line back on the pixels themselves.
+function fitLine(pixels) {
+  const n = pixels.length;
+  if (n < 20) return null;
+  let mx = 0;
+  let my = 0;
+  for (const p of pixels) {
+    mx += p.x;
+    my += p.y;
+  }
+  mx /= n;
+  my /= n;
+  let sxx = 0;
+  let sxy = 0;
+  let syy = 0;
+  for (const p of pixels) {
+    const dx = p.x - mx;
+    const dy = p.y - my;
+    sxx += dx * dx;
+    sxy += dx * dy;
+    syy += dy * dy;
+  }
+  const angle = 0.5 * Math.atan2(2 * sxy, sxx - syy);
+  const ux = Math.cos(angle);
+  const uy = Math.sin(angle);
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (const p of pixels) {
+    const t = (p.x - mx) * ux + (p.y - my) * uy;
+    if (t < lo) lo = t;
+    if (t > hi) hi = t;
+  }
+  return segment(mx + ux * lo, my + uy * lo, mx + ux * hi, my + uy * hi);
 }
 
 export function segment(x1, y1, x2, y2) {
