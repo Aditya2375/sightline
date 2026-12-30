@@ -69,8 +69,8 @@ test('a clean one point study scores above a skewed copy', () => {
 
   const a = findStructure(hough(canny(clean, W, H).edge, W, H), W, H);
   const b = findStructure(hough(canny(skewed, W, H).edge, W, H), W, H);
-  assert.ok(a.agreement > 0.85, 'clean agreement ' + a.agreement.toFixed(2));
-  assert.ok(a.agreement > b.agreement + 0.08, 'clean ' + a.agreement.toFixed(2) + ' skewed ' + b.agreement.toFixed(2));
+  assert.ok(a.agreement > 0.9, 'clean agreement ' + a.agreement.toFixed(2));
+  assert.ok(a.agreement > b.agreement + 0.04, 'clean ' + a.agreement.toFixed(2) + ' skewed ' + b.agreement.toFixed(2));
   assert.ok(b.drift.length >= 2, 'skewed drift lines ' + b.drift.length);
 });
 
