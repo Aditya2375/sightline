@@ -74,7 +74,7 @@ export function hough(edge, w, h) {
     const hits = [];
     for (let i = 0; i < xs.length; i++) {
       const d = xs[i] * nx + ys[i] * ny - rho;
-      if (Math.abs(d) > 2.5) continue;
+      if (Math.abs(d) > 1.8) continue;
       hits.push({ t: -xs[i] * ny + ys[i] * nx, x: xs[i], y: ys[i] });
     }
     if (hits.length < 20) continue;
