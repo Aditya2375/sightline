@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sightline: read the perspective in a drawing</title>
+<meta name="description" content="Sightline finds the vanishing points, the horizon and the lines that drift in a drawing, a painting or a photograph.">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="bar">
+  <div class="mark">
+    <h1>Sightline</h1>
+    <p class="tagline">Read the perspective out of a drawing.</p>
+  </div>
+  <div class="bar-actions">
+    <button class="btn ghost" id="sheet" disabled>Critique sheet</button>
+    <button class="btn" id="load">Load an image</button>
+    <input type="file" id="file" accept="image/*" hidden>
+  </div>
+</header>
+
+<main>
+  <section class="stage">
+    <div class="mat" id="mat">
+      <div class="frame" id="frame">
+        <canvas id="base" width="10" height="10"></canvas>
+        <canvas id="overlay" width="10" height="10"></canvas>
+      </div>
+      <div class="empty" id="empty">
+        <p class="big">Drop an image here.</p>
+        <p class="fine">A drawing, a painting, or a photo of a room.</p>
+        <div class="samples">
+          <button data-study="on" data-name="Street study">Street study</button>
+          <button data-study="off" data-name="Street study, three lines off">The same, three lines off</button>
+          <button data-sample="grand-canal.jpg" data-name="Canaletto, The Grand Canal">Canaletto</button>
+        </div>
+      </div>
+    </div>
+    <div class="legend">
+      <label><input type="checkbox" data-layer="lines" checked><span>Lines</span></label>
+      <label><input type="checkbox" data-layer="points" checked><span>Vanishing points</span></label>
+      <label><input type="checkbox" data-layer="horizon" checked><span>Horizon</span></label>
+      <label><input type="checkbox" data-layer="drift" checked><span>Drift</span></label>
+      <label><input type="checkbox" data-layer="thirds"><span>Thirds</span></label>
+      <p class="status" id="status"></p>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <div class="readout">
+      <p class="kicker">Line agreement</p>
+      <p class="score" id="score">&mdash;</p>
+      <div class="meter"><span id="meter"></span></div>
+      <p class="fine" id="scoreNote">Nothing read yet.</p>
+    </div>
+
+    <section class="block">
+      <h2>Structure</h2>
+      <dl id="structure"><dd class="wait">Waiting for an image.</dd></dl>
+    </section>
+
+    <section class="block">
+      <h2>Drift</h2>
+      <ul class="drift" id="drift"><li class="wait">Waiting for an image.</li></ul>
+    </section>
+
+    <section class="block">
+      <h2>Tone</h2>
+      <div class="bars" id="bars"></div>
+      <dl id="tone"><dd class="wait">Waiting for an image.</dd></dl>
+    </section>
+  </aside>
+</main>
+
+<section class="notes">
+  <div>
+    <h2>How it reads an image</h2>
+    <p>Every straight edge is pulled out of the image: the picture is blurred, the gradient is taken, the ridge of each edge is thinned to one pixel, and a Hough transform collects the pixels that fall on the same line. What comes back is a set of segments with a direction and a length.</p>
+    <p>Then the segments are tested against each other. Two lines always meet somewhere, so every pair is a candidate vanishing point. A candidate earns support when a segment's own line passes through it and the segment stops short of it, the way a receding edge stops at the far wall. The best supported candidate wins, its segments leave the pool, and the search runs again, which is how a two point drawing gives up two points. The horizon is the line through the two strongest points.</p>
+    <p>Lines left over that all run the same way are a parallel family: the horizontals and uprights of a one point drawing, which are correct and are not counted as errors. Whatever is left after that is drift.</p>
+  </div>
+  <div>
+    <h2>What it will not do</h2>
+    <p>It reads straight lines only. Curves, hatching and brushwork are ignored, so a painting with little architecture will give a low agreement number and very little drift, and that is the honest answer for a painting.</p>
+    <p>A line has to miss by about a degree and a half before it is called drift. Smaller errors than that are below what the edge detector can tell apart from its own noise.</p>
+    <p>The tone panel is a squint test, nothing more: five value bands, the spread, and the busiest patch of the picture.</p>
+  </div>
+</section>
+
+<footer class="foot">
+  <p>Sightline runs entirely in the page. No upload, no account, no server.</p>
+  <p>Built by Aditya Kulkarni. <a href="https://github.com/Aditya2375/sightline">Source</a>, MIT.</p>
+</footer>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
